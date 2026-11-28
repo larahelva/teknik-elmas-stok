@@ -1,0 +1,9 @@
+{$ALAN_ADI} {
+	encode zstd gzip
+	# Gelen X-Forwarded-For başlığına güvenilmez; Caddy gerçek istemci IP'sini yazar
+	reverse_proxy app:3000
+	log {
+		output stdout
+		format console
+	}
+}

@@ -1,0 +1,41 @@
+export const DENETIM_ISLEM_ADLARI = {
+  GIRIS_BASARILI: "Giriş yaptı",
+  GIRIS_BASARISIZ: "Hatalı giriş denemesi",
+  GIRIS_ENGELLENDI: "Giriş engellendi (çok fazla deneme)",
+  CIKIS: "Çıkış yaptı",
+  OTURUM_ZAMAN_ASIMI: "Oturum zaman aşımı",
+  YETKISIZ_ERISIM: "Yetkisiz erişim denemesi",
+  SIFRE_DEGISTIRME: "Kendi şifresini değiştirdi",
+  KULLANICI_EKLEME: "Kullanıcı ekledi",
+  KULLANICI_GUNCELLEME: "Kullanıcıyı güncelledi",
+  KULLANICI_AKTIFLIK: "Kullanıcı aktif/pasif",
+  SIFRE_SIFIRLAMA: "Şifre sıfırladı",
+  URUN_EKLEME: "Ürün ekledi",
+  URUN_GUNCELLEME: "Ürünü güncelledi",
+  URUN_AKTIFLIK: "Ürün aktif/pasif",
+  URUN_SILME: "Ürün sildi",
+  KATEGORI_KAYDETME: "Kategori kaydetti",
+  KATEGORI_SILME: "Kategori sildi",
+  BIRIM_KAYDETME: "Birim kaydetti",
+  BIRIM_SILME: "Birim sildi",
+  DISA_AKTARMA: "Dışa aktardı (Excel/CSV)",
+  EXCEL_ANAHTARI_OLUSTURMA: "Excel bağlantı anahtarı oluşturdu",
+  EXCEL_ANAHTARI_IPTAL: "Excel bağlantı anahtarını iptal etti",
+  EXCEL_BAGLANTI_REDDEDILDI: "Geçersiz Excel bağlantı denemesi",
+  TESLIMAT_EKLEME: "Teslimat ekledi",
+  TESLIMAT_GUNCELLEME: "Teslimatı güncelledi",
+  TESLIMAT_DURUM: "Teslimat durumunu değiştirdi",
+  TESLIMAT_TESLIM_EDILDI: "Teslim etti (stok çıkışı)",
+  TESLIMAT_SILME: "Teslimat sildi",
+  KULLANICI_YETKI: "Kullanıcı yetkilerini değiştirdi",
+  IKI_ADIM_ACMA: "İki adımlı doğrulamayı açtı",
+  IKI_ADIM_KAPATMA: "İki adımlı doğrulamayı kapattı",
+  IKI_ADIM_SIFIRLAMA: "Kullanıcının iki adımlı doğrulamasını sıfırladı",
+  IKI_ADIM_BASARISIZ: "Hatalı doğrulama kodu",
+  KURTARMA_KODU_KULLANIMI: "Kurtarma koduyla giriş yaptı",
+} as const;
+
+export type DenetimIslemiAdi = keyof typeof DENETIM_ISLEM_ADLARI;
+
+/** Güvenlik açısından dikkat çekmesi gereken işlemler */
+export const UYARI_ISLEMLERI: DenetimIslemiAdi[] = ["GIRIS_BASARISIZ", "GIRIS_ENGELLENDI", "YETKISIZ_ERISIM", "EXCEL_BAGLANTI_REDDEDILDI", "IKI_ADIM_BASARISIZ", "IKI_ADIM_SIFIRLAMA", "KURTARMA_KODU_KULLANIMI"];

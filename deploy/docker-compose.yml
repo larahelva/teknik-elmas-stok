@@ -1,0 +1,92 @@
+# Sunucuda: cd deploy && docker compose up -d --build
+# Ayarlar deploy/.env dosyasından okunur (örnek: deploy/.env.ornek).
+name: teknik-elmas
+
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: teknik_elmas
+      POSTGRES_USER: teknik_elmas
+      POSTGRES_PASSWORD: ${DB_SIFRE:?DB_SIFRE gerekli}
+      TZ: UTC
+    volumes:
+      - db-veri:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U teknik_elmas -d teknik_elmas"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Veritabanı dışarıya AÇILMAZ (port yok); yalnızca uygulama ağı erişir.
+
+  app:
+    build:
+      context: ..
+      target: uygulama
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://teknik_elmas:${DB_SIFRE}@db:5432/teknik_elmas?schema=public&options=-c%20TimeZone%3DUTC
+      OTURUM_SURESI_GUN: ${OTURUM_SURESI_GUN:-7}
+      OTURUM_BOSTA_DAKIKA: ${OTURUM_BOSTA_DAKIKA:-120}
+      GIZLI_ANAHTAR: ${GIZLI_ANAHTAR:?GIZLI_ANAHTAR gerekli}
+      IKI_ADIM_YONETICI_ZORUNLU: ${IKI_ADIM_YONETICI_ZORUNLU:-evet}
+
+  # Tek seferlik işler: docker compose run --rm araclar <komut>
+  araclar:
+    build:
+      context: ..
+      target: araclar
+    profiles: ["araclar"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://teknik_elmas:${DB_SIFRE}@db:5432/teknik_elmas?schema=public&options=-c%20TimeZone%3DUTC
+      PGPASSWORD: ${DB_SIFRE}
+      SEED_YONETICI_KULLANICI_ADI: ${SEED_YONETICI_KULLANICI_ADI:-yonetici}
+      SEED_YONETICI_AD_SOYAD: ${SEED_YONETICI_AD_SOYAD:-Sistem Yöneticisi}
+      SEED_YONETICI_SIFRE: ${SEED_YONETICI_SIFRE:-}
+    volumes:
+      - ./tasima:/tasima
+
+  # HTTPS: Let's Encrypt sertifikasını kendisi alır ve yeniler
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      ALAN_ADI: ${ALAN_ADI:?ALAN_ADI gerekli}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-veri:/data
+      - caddy-ayar:/config
+
+  # Her gece 03:00 (UTC) veritabanı yedeği; 14 gün saklanır
+  yedek:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: teknik_elmas
+      PGPASSWORD: ${DB_SIFRE}
+      PGDATABASE: teknik_elmas
+    volumes:
+      - ./yedekler:/yedekler
+      - ./yedekle.sh:/yedekle.sh:ro
+    entrypoint: ["bash", "/yedekle.sh"]
+
+volumes:
+  db-veri:
+  caddy-veri:
+  caddy-ayar:

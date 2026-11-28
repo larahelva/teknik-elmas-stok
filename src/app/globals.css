@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Teknik Elmas marka renkleri – logodan alındı (teknikelmas.com).
+     700 = amblem mavisi #005AAA, 500 = yazı mavisi #008AC6, 800 = site koyu mavisi #035085 */
+  --color-marka-50: #eef6fc;
+  --color-marka-100: #d6e8f7;
+  --color-marka-200: #add2ef;
+  --color-marka-500: #008ac6;
+  --color-marka-600: #0070b8;
+  --color-marka-700: #005aaa;
+  --color-marka-800: #035085;
+  --color-marka-900: #023a63;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-slate-50);
+  color: var(--color-slate-900);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media print {
+  .yazdirma-gizle {
+    display: none !important;
+  }
+}
+
+/* FullCalendar – uygulama renklerine uyum */
+.te-takvim {
+  --fc-border-color: var(--color-slate-200);
+  --fc-today-bg-color: var(--color-marka-50);
+  --fc-button-bg-color: #fff;
+  --fc-button-border-color: var(--color-slate-300);
+  --fc-button-text-color: var(--color-slate-800);
+  --fc-button-hover-bg-color: var(--color-slate-50);
+  --fc-button-hover-border-color: var(--color-slate-300);
+  --fc-button-active-bg-color: var(--color-marka-700);
+  --fc-button-active-border-color: var(--color-marka-700);
+  --fc-list-event-hover-bg-color: var(--color-slate-50);
+}
+.te-takvim .fc .fc-button {
+  font-weight: 600;
+  padding: 0.45rem 0.8rem;
+}
+.te-takvim .fc .fc-button-primary:not(:disabled).fc-button-active {
+  color: #fff;
+}
+.te-takvim .fc .fc-toolbar-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.te-takvim .fc-event {
+  cursor: pointer;
+  border-left-width: 4px;
+}
+.te-takvim .fc-daygrid-day {
+  cursor: default;
+}
+.te-takvim .fc-list-event.te-eksik td {
+  background: #fef2f2;
+}
+.te-takvim .fc-list-event-time {
+  display: none;
+}
+.te-takvim .fc .fc-list-table td {
+  padding: 0.55rem 0.75rem;
+}
+.te-takvim .fc-list {
+  overflow: hidden;
+}

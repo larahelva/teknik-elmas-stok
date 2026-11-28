@@ -1,0 +1,14 @@
+# Netlify derleme ayarları. Next.js'i Netlify kendisi tanır (OpenNext adaptörü).
+# Gerekli ortam değişkenleri (Netlify → Site configuration → Environment variables):
+#   DATABASE_URL  – Neon "pooled" bağlantı adresi
+#   DIRECT_URL    – Neon doğrudan (pooler'sız) adres; migration'lar için
+#   GIZLI_ANAHTAR – 64 haneli hex (openssl rand -hex 32); Mac'teki verileri taşıyorsanız Mac'teki değer
+# Ayrıntılar: deploy/NETLIFY.md
+[build]
+  # Her yayında bekleyen veritabanı migration'ları uygulanır, sonra derlenir
+  command = "npx prisma migrate deploy && npm run build"
+
+[build.environment]
+  NODE_VERSION = "24"
+  # Derlemede gerekmeyen tarayıcı indirmelerini atla
+  NEXT_TELEMETRY_DISABLED = "1"

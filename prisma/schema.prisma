@@ -1,0 +1,256 @@
+// Teknik Elmas – Stok Takip veritabanı şeması
+// Not: Ürünün mevcut stoğu yalnızca StokHareketi kayıtlarıyla değişir
+// (bkz. src/server/stokServisi.ts). Uygulama kodunda doğrudan güncellenmez.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol {
+  YONETICI
+  CALISAN
+}
+
+enum HareketTuru {
+  GIRIS
+  CIKIS
+  SAYIM_DUZELTME
+}
+
+enum DenetimIslemi {
+  GIRIS_BASARILI
+  GIRIS_BASARISIZ
+  GIRIS_ENGELLENDI
+  CIKIS
+  OTURUM_ZAMAN_ASIMI
+  YETKISIZ_ERISIM
+  SIFRE_DEGISTIRME
+  KULLANICI_EKLEME
+  KULLANICI_GUNCELLEME
+  KULLANICI_AKTIFLIK
+  SIFRE_SIFIRLAMA
+  URUN_EKLEME
+  URUN_GUNCELLEME
+  URUN_AKTIFLIK
+  URUN_SILME
+  KATEGORI_KAYDETME
+  KATEGORI_SILME
+  BIRIM_KAYDETME
+  BIRIM_SILME
+  DISA_AKTARMA
+  EXCEL_ANAHTARI_OLUSTURMA
+  EXCEL_ANAHTARI_IPTAL
+  EXCEL_BAGLANTI_REDDEDILDI
+  TESLIMAT_EKLEME
+  TESLIMAT_GUNCELLEME
+  TESLIMAT_DURUM
+  TESLIMAT_TESLIM_EDILDI
+  TESLIMAT_SILME
+  KULLANICI_YETKI
+  IKI_ADIM_ACMA
+  IKI_ADIM_KAPATMA
+  IKI_ADIM_SIFIRLAMA
+  IKI_ADIM_BASARISIZ
+  KURTARMA_KODU_KULLANIMI
+}
+
+enum TeslimatDurumu {
+  PLANLANDI
+  HAZIRLANIYOR
+  TESLIM_EDILDI
+  IPTAL
+}
+
+model Kullanici {
+  id               String   @id @default(cuid())
+  kullaniciAdi     String   @unique
+  adSoyad          String
+  sifreHash        String
+  rol              Rol      @default(CALISAN)
+  // Kişiye özel yetkiler (yalnızca çalışanlar için). ozelIzinlerAktif=false ise rolün varsayılanları geçerlidir.
+  ozelIzinlerAktif Boolean  @default(false)
+  ozelIzinler      String[] @default([])
+  aktif            Boolean  @default(true)
+  // İki adımlı doğrulama (TOTP). Gizli anahtar GIZLI_ANAHTAR ile AES-256-GCM şifreli saklanır.
+  ikiAdimAktif     Boolean  @default(false)
+  ikiAdimSir       String?
+  // Son kabul edilen 30 saniyelik adım – aynı kodun ikinci kez kullanılmasını engeller
+  ikiAdimSonAdim   Int?
+  // Kurtarma kodlarının SHA-256 özetleri (her biri bir kez kullanılabilir)
+  kurtarmaKodlari  String[] @default([])
+  olusturulma      DateTime @default(now())
+  guncellenme      DateTime @updatedAt
+
+  oturumlar           Oturum[]
+  hareketler          StokHareketi[]  @relation("HareketYapan")
+  olusturduguTeslimat Teslimat[]      @relation("TeslimatOlusturan")
+  denetimKayitlari    DenetimKaydi[]
+  excelAnahtarlari    ExcelAnahtari[]
+
+  @@map("kullanici")
+}
+
+model Oturum {
+  // id: çerezdeki rastgele token'ın SHA-256 özeti (token'ın kendisi saklanmaz)
+  id          String    @id
+  kullaniciId String
+  kullanici   Kullanici @relation(fields: [kullaniciId], references: [id], onDelete: Cascade)
+  bitis       DateTime
+  // Son işlem zamanı – belirli süre işlem yapılmazsa oturum kapanır
+  sonErisim   DateTime  @default(now())
+  // Şifre doğru, iki adımlı doğrulama kodu bekleniyor (bu oturum henüz giriş sayılmaz)
+  ikiAdimBekliyor Boolean @default(false)
+  olusturulma DateTime  @default(now())
+
+  @@index([kullaniciId])
+  @@map("oturum")
+}
+
+// Hatalı giriş/kod denemeleri – sınır veritabanında tutulur ki birden çok sunucu
+// örneğinde (ör. Netlify) de geçerli olsun. Bkz. src/server/girisSiniriDeposu.ts
+model GirisDenemesi {
+  // "ip|kullaniciadi" ya da "iki-adim|kullaniciId"
+  anahtar    String     @id
+  hatalar    DateTime[] @default([])
+  kilitBitis DateTime?
+  guncelleme DateTime   @updatedAt
+
+  @@index([guncelleme])
+  @@map("giris_denemesi")
+}
+
+model Kategori {
+  id      String @id @default(cuid())
+  ad      String @unique
+  urunler Urun[]
+
+  @@map("kategori")
+}
+
+model Birim {
+  id            String  @id @default(cuid())
+  ad            String  @unique
+  kisaltma      String
+  ondalikIzinli Boolean @default(false)
+  urunler       Urun[]
+
+  @@map("birim")
+}
+
+model Urun {
+  id          String    @id @default(cuid())
+  urunNo      String    @unique
+  barkod      String?   @unique
+  ad          String
+  aciklama    String?
+  kategoriId  String?
+  kategori    Kategori? @relation(fields: [kategoriId], references: [id], onDelete: SetNull)
+  birimId     String
+  birim       Birim     @relation(fields: [birimId], references: [id], onDelete: Restrict)
+  mevcutStok  Decimal   @default(0) @db.Decimal(14, 3)
+  minStok     Decimal   @default(0) @db.Decimal(14, 3)
+  aktif       Boolean   @default(true)
+  olusturulma DateTime  @default(now())
+  guncellenme DateTime  @updatedAt
+
+  hareketler        StokHareketi[]
+  teslimatKalemleri TeslimatKalemi[]
+
+  @@index([ad])
+  @@map("urun")
+}
+
+model StokHareketi {
+  id          String      @id @default(cuid())
+  urunId      String
+  urun        Urun        @relation(fields: [urunId], references: [id], onDelete: Restrict)
+  tur         HareketTuru
+  // GIRIS/CIKIS için pozitif miktar; SAYIM_DUZELTME için işaretli fark (+/-)
+  miktar      Decimal     @db.Decimal(14, 3)
+  oncekiStok  Decimal     @db.Decimal(14, 3)
+  sonrakiStok Decimal     @db.Decimal(14, 3)
+  aciklama    String?
+  kullaniciId String
+  kullanici   Kullanici   @relation("HareketYapan", fields: [kullaniciId], references: [id], onDelete: Restrict)
+  teslimatId  String?
+  teslimat    Teslimat?   @relation(fields: [teslimatId], references: [id], onDelete: SetNull)
+  tarih       DateTime    @default(now())
+
+  @@index([urunId, tarih])
+  @@index([kullaniciId, tarih])
+  @@index([tarih])
+  @@map("stok_hareketi")
+}
+
+model Teslimat {
+  id                 String         @id @default(cuid())
+  musteriAdi         String
+  // Saatsiz takvim günü
+  teslimTarihi       DateTime       @db.Date
+  durum              TeslimatDurumu @default(PLANLANDI)
+  not                String?
+  olusturanId        String
+  olusturan          Kullanici      @relation("TeslimatOlusturan", fields: [olusturanId], references: [id], onDelete: Restrict)
+  teslimEdilmeTarihi DateTime?
+  olusturulma        DateTime       @default(now())
+  guncellenme        DateTime       @updatedAt
+
+  kalemler   TeslimatKalemi[]
+  hareketler StokHareketi[]
+
+  @@index([teslimTarihi, durum])
+  @@map("teslimat")
+}
+
+model TeslimatKalemi {
+  id         String   @id @default(cuid())
+  teslimatId String
+  teslimat   Teslimat @relation(fields: [teslimatId], references: [id], onDelete: Cascade)
+  urunId     String
+  urun       Urun     @relation(fields: [urunId], references: [id], onDelete: Restrict)
+  miktar     Decimal  @db.Decimal(14, 3)
+
+  @@unique([teslimatId, urunId])
+  @@map("teslimat_kalemi")
+}
+
+// Güvenlik ve yönetim işlemleri günlüğü (stok hareketleri kendi tablosunda tutulur).
+// Kayıtlar uygulama içinden silinemez/düzenlenemez.
+model DenetimKaydi {
+  id           String        @id @default(cuid())
+  tarih        DateTime      @default(now())
+  islem        DenetimIslemi
+  kullaniciId  String?
+  kullanici    Kullanici?    @relation(fields: [kullaniciId], references: [id], onDelete: SetNull)
+  // İşlem anındaki kullanıcı adı (başarısız girişte yazılan ad dahil)
+  kullaniciAdi String?
+  // İnsan tarafından okunur hedef, örn. "Kullanıcı: ayse.kaya"
+  hedef        String?
+  ayrinti      Json?
+  ip           String?
+
+  @@index([tarih])
+  @@index([kullaniciId, tarih])
+  @@index([islem, tarih])
+  @@map("denetim_kaydi")
+}
+
+// Excel'in canlı stok listesine (Power Query) bağlanması için iptal edilebilir anahtarlar.
+// Anahtarın kendisi saklanmaz, yalnızca SHA-256 özeti tutulur; anahtar oluşturulurken bir kez gösterilir.
+model ExcelAnahtari {
+  id          String    @id @default(cuid())
+  ad          String
+  anahtarOzet String    @unique
+  olusturanId String
+  olusturan   Kullanici @relation(fields: [olusturanId], references: [id], onDelete: Restrict)
+  olusturulma DateTime  @default(now())
+  sonKullanim DateTime?
+  iptalTarihi DateTime?
+
+  @@map("excel_anahtari")
+}

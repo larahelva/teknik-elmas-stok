@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+.sertifika
+coverage
+tests
+*.dump
+yedekler
+deploy/.env
+src/generated
+deploy/yedekler
+deploy/tasima

@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { anahtarOzeti, basliktanAnahtar } from "@/lib/excelAnahtar";
 import { denetimKaydet } from "@/server/denetim";
 import { stokExcel } from "@/server/excelUretici";
+import { stokSatirlari } from "@/server/urunServisi";
 
 const SON_KULLANIM_GUNCELLEME_MS = 5 * 60 * 1000;
 
@@ -31,33 +32,7 @@ export async function GET(req: Request) {
     await db.excelAnahtari.update({ where: { id: kayit.id }, data: { sonKullanim: simdi } });
   }
 
-  const urunler = await db.urun.findMany({
-    where: { aktif: true },
-    orderBy: { urunNo: "asc" },
-    select: {
-      urunNo: true,
-      barkod: true,
-      ad: true,
-      mevcutStok: true,
-      minStok: true,
-      guncellenme: true,
-      kategori: { select: { ad: true } },
-      birim: { select: { kisaltma: true } },
-    },
-  });
-  const xlsx = await stokExcel(
-    urunler.map((u) => ({
-      urunNo: u.urunNo,
-      barkod: u.barkod,
-      ad: u.ad,
-      kategori: u.kategori?.ad ?? null,
-      birim: u.birim.kisaltma,
-      mevcutStok: Number(u.mevcutStok),
-      minStok: Number(u.minStok),
-      guncellenme: u.guncellenme,
-    })),
-    simdi,
-  );
+  const xlsx = await stokExcel(await stokSatirlari({ aktif: true }), simdi);
   return new Response(new Uint8Array(xlsx), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

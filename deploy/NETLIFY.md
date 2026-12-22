@@ -68,7 +68,7 @@ DATABASE_URL="$NEON" npx prisma db seed
    | `DATABASE_URL` | Neon pooled adresi |
    | `DIRECT_URL` | Neon doğrudan adres |
    | `GIZLI_ANAHTAR` | Mac'teki `.env` dosyasındaki değerin **aynısı** (veri taşındıysa şart) |
-   | `IKI_ADIM_YONETICI_ZORUNLU` | `evet` |
+   | `IKI_ADIM_YONETICI_ZORUNLU` | `hayir` (iki adımlı doğrulama isteğe bağlı; Hesabım'dan açılabilir) |
    | `OTURUM_SURESI_GUN` | `7` |
    | `OTURUM_BOSTA_DAKIKA` | `120` |
 
@@ -79,7 +79,6 @@ DATABASE_URL="$NEON" npx prisma db seed
 
 ## 5. Açmadan önce kontrol listesi
 
-- [ ] Yönetici ilk girişte **iki adımlı doğrulamayı** kurar (telefonda Google/Microsoft Authenticator).
 - [ ] Örnek kullanıcılar (ayse.kaya, mehmet.demir, fatma.sahin, ali.yildiz) ortak şifreli deneme
       hesaplarıdır → Kullanıcılar sayfasından pasife alın ya da güçlü şifre verin.
 - [ ] Gerçek çalışanlar için hesap açın; herkes kendi şifresini Hesabım'dan değiştirsin.

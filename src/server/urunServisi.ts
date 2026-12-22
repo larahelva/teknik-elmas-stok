@@ -51,6 +51,34 @@ export async function urunleriListele(f: UrunFiltresi) {
   return { urunler, toplam, sayfaSayisi: Math.max(1, Math.ceil(toplam / SAYFA_BOYUTU)) };
 }
 
+/** Excel için stok satırları (sayfalama yok; ürün no sırasıyla) */
+export async function stokSatirlari(where: Prisma.UrunWhereInput) {
+  const urunler = await db.urun.findMany({
+    where,
+    orderBy: { urunNo: "asc" },
+    select: {
+      urunNo: true,
+      barkod: true,
+      ad: true,
+      mevcutStok: true,
+      minStok: true,
+      guncellenme: true,
+      kategori: { select: { ad: true } },
+      birim: { select: { kisaltma: true } },
+    },
+  });
+  return urunler.map((u) => ({
+    urunNo: u.urunNo,
+    barkod: u.barkod,
+    ad: u.ad,
+    kategori: u.kategori?.ad ?? null,
+    birim: u.birim.kisaltma,
+    mevcutStok: Number(u.mevcutStok),
+    minStok: Number(u.minStok),
+    guncellenme: u.guncellenme,
+  }));
+}
+
 export function kritikUrunSayisi() {
   return db.urun.count({ where: { aktif: true, mevcutStok: { lt: db.urun.fields.minStok } } });
 }

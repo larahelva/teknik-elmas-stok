@@ -24,6 +24,11 @@ export default async function UrunlerSayfasi({ searchParams }: PageProps<"/urunl
   ]);
   const yonetebilir = izinVarMi(ben, "urun.ekle");
   const filtreVar = !!(f.q || f.kategoriId || f.durum !== "aktif");
+  const excelSorgu = new URLSearchParams(
+    Object.entries({ q: f.q, kategori: f.kategoriId, durum: f.durum === "aktif" ? undefined : f.durum }).filter(
+      (e): e is [string, string] => !!e[1],
+    ),
+  ).toString();
 
   return (
     <>
@@ -31,11 +36,17 @@ export default async function UrunlerSayfasi({ searchParams }: PageProps<"/urunl
         baslik="Ürünler"
         aciklama={`${sayiBicimle(toplam)} ürün${filtreVar ? " (filtreli)" : ""}`}
         sag={
-          yonetebilir && (
-            <Link href="/urunler/yeni" className={dugmeSinifi("birincil")}>
-              + Yeni ürün
-            </Link>
-          )
+          <div className="flex flex-wrap gap-2">
+            {/* Sayfadaki filtrelerle güncel stok listesi */}
+            <a href={`/api/disa-aktar/stok${excelSorgu ? `?${excelSorgu}` : ""}`} className={dugmeSinifi(yonetebilir ? "ikincil" : "birincil")}>
+              Excel indir
+            </a>
+            {yonetebilir && (
+              <Link href="/urunler/yeni" className={dugmeSinifi("birincil")}>
+                + Yeni ürün
+              </Link>
+            )}
+          </div>
         }
       />
 
